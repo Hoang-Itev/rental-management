@@ -24,3 +24,9 @@ terraform.tfvars
 .vscode/
 # Pinned local presentation seed date (reset together with demo data).
 .seed-demo-date
+
+# AWS Cloud deployment artifacts
+/aws/
+/awscliv2.zip
+/certbot/
+/compose.yaml.bak

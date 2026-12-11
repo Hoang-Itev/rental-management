@@ -35,12 +35,6 @@ services:
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:?Set RABBITMQ_DEFAULT_USER in .env}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?Set RABBITMQ_DEFAULT_PASS in .env}
-    ports:
-      - "127.0.0.1:15672:15672"
-    volumes:
-      - rabbitmq_data:/var/lib/rabbitmq
-      - ./infra/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
-      - ./infra/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
@@ -291,6 +285,7 @@ services:
       retries: 12
       start_period: 5s
 
+  
   nginx:
     build:
       context: .
@@ -299,9 +294,12 @@ services:
     environment:
       SERVICE_TOKEN: ${SERVICE_TOKEN:?Set SERVICE_TOKEN in .env}
     ports:
-      - "127.0.0.1:8080:80"
+      - "80:80"
+      - "443:443"
     volumes:
       - uploads:/usr/share/nginx/html/uploads:ro
+      - ./certbot/conf:/etc/letsencrypt:ro
+      - ./certbot/www:/var/www/certbot:ro
     depends_on:
       auth:
         condition: service_healthy
@@ -317,6 +315,14 @@ services:
         condition: service_healthy
     networks: [internal]
 
+  certbot:
+    image: certbot/certbot:latest
+    volumes:
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+
+      
+
   simulator:
     restart: unless-stopped
     profiles: ["simulator"]
@@ -324,6 +330,7 @@ services:
     environment:
       METERING_URL: http://metering:8000
       MQTT_HOST: rabbitmq
+
       MQTT_PORT: "1883"
       MQTT_USERNAME: ${RABBITMQ_DEFAULT_USER}
       MQTT_PASSWORD: ${RABBITMQ_DEFAULT_PASS}
